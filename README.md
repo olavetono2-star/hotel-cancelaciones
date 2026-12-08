@@ -2,7 +2,7 @@
 
 Trabajo final de analítica predictiva con la metodología CRISP-DM sobre el dataset *Hotel Booking Demand* de Kaggle (dos hoteles de Portugal, 2015 a 2017). El modelo estima, al confirmar una reserva, la probabilidad de que se cancele antes de la llegada, y la aplicación sugiere qué hacer con cada reserva.
 
-**Aplicación:** https://hotel-cancelaciones.streamlit.app
+**Aplicación:** https://hotel-cancelaciones-crispdm.streamlit.app
 
 ## Contenido
 
