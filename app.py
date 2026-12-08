@@ -7,7 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from logica import (BANDAS, COLORES, CORTES, DETALLE_HABITACION, MESES, NOMBRES_CLIENTE, NOMBRES_HABITACION,
+from logica import (BANDAS, COLORES, DETALLE_HABITACION, cortes_de, umbral_de, MESES, NOMBRES_CLIENTE, NOMBRES_HABITACION,
                     SOLICITUDES,
                     accion_principal, nombre_agencia, nombre_agencia_corto, predecir, preparar_reservas,
                     recomendar, reserva_aleatoria)
@@ -39,6 +39,8 @@ def cargar():
 modelo, config, recursos = cargar()
 evidencia = recursos["evidencia"]
 fila_modelo = config["tabla_test"].set_index("Modelo").loc[config["modelo"]]
+CORTES = cortes_de(config)
+UMBRAL = umbral_de(config)
 
 
 def etiqueta(columna, valor):
@@ -91,12 +93,16 @@ with st.sidebar:
     st.header("Modelo en uso")
     st.markdown(f"**{config['modelo']}**")
     c1, c2 = st.columns(2)
-    c1.metric("F1 en prueba", f"{fila_modelo['F1']:.3f}".replace(".", ","))
+    c1.metric("F2 en prueba", f"{fila_modelo['F2']:.3f}".replace(".", ","),
+              help="Métrica principal. Combina sensibilidad y precisión, pero pesa más la sensibilidad: para el "
+                   "hotel es peor no detectar una cancelación que una falsa alarma.")
     c2.metric("AUC-ROC", f"{fila_modelo['AUC-ROC']:.3f}".replace(".", ","))
     c1.metric("Detecta", pct(fila_modelo["Sensibilidad (recall)"]), help="Sensibilidad: de las reservas que se "
               "cancelaron en la prueba, cuántas marcó el modelo.")
     c2.metric("Acierta", pct(fila_modelo["Precisión"]), help="Precisión: de las reservas que el modelo marcó como "
               "cancelación, cuántas se cancelaron de verdad.")
+    st.caption(f"Umbral de decisión: {UMBRAL:.2f}".replace(".", ",") + ". Una reserva se marca como cancelación "
+               "si su probabilidad llega a ese valor. Se eligió con validación cruzada para maximizar el F2.")
     st.divider()
     st.subheader("Bandas de riesgo")
     limites = [0] + CORTES + [1]
@@ -222,12 +228,12 @@ with tab1:
                     gauge={"axis": {"range": [0, 100]}, "bar": {"color": color},
                            "steps": [{"range": [lo * 100, hi * 100], "color": COLORES[bn] + "33"}
                                      for bn, lo, hi in zip(BANDAS, [0] + CORTES, CORTES + [1])],
-                           "threshold": {"line": {"color": "black", "width": 3}, "value": 50}}))
+                           "threshold": {"line": {"color": "black", "width": 3}, "value": UMBRAL * 100}}))
                 medidor.update_layout(height=270, margin=dict(t=60, b=10, l=30, r=30), separators=",.")
                 st.plotly_chart(medidor, width="stretch")
                 st.markdown(f"<div style='text-align:center;font-size:1.3rem'>Riesgo "
                             f"<b style='color:{color}'>{fila['banda']}</b> · el modelo predice que "
-                            f"<b>{'se cancela' if p >= 0.5 else 'llega'}</b></div>", unsafe_allow_html=True)
+                            f"<b>{'se cancela' if p >= UMBRAL else 'llega'}</b></div>", unsafe_allow_html=True)
                 m1, m2 = st.columns(2)
                 m1.metric("Valor de la reserva", euros(fila["ingreso_reserva"]))
                 m2.metric("Ingreso en riesgo", euros(fila["ingreso_en_riesgo"]),
@@ -369,12 +375,16 @@ with tab2:
 # ---------------------------------------------------------------------------
 with tab3:
     st.subheader("Los ocho modelos que se compararon")
-    cv = config["tabla_cv"][["Modelo", "F1 entrenamiento", "F1 validación", "Diferencia", "Diagnóstico"]]
-    tabla = cv.merge(config["tabla_test"], on="Modelo").sort_values("F1 validación", ascending=False)
+    cv = config["tabla_cv"][["Modelo", "F2 entrenamiento", "F2 validación", "Diferencia", "Diagnóstico", "Umbral",
+                             "F2 validación con su umbral"]]
+    prueba = config["tabla_test"].drop(columns=["Umbral"]).rename(
+        columns={"F2": "F2 prueba", "F1": "F1 prueba", "Sensibilidad (recall)": "Sensibilidad prueba",
+                 "Precisión": "Precisión prueba"})
+    tabla = cv.merge(prueba, on="Modelo").sort_values("F2 validación con su umbral", ascending=False)
     tabla.insert(0, "", np.where(tabla["Modelo"] == config["modelo"], "⭐", ""))
-    st.dataframe(tabla.rename(columns={"F1": "F1 prueba"}), hide_index=True, width="stretch")
+    st.dataframe(tabla, hide_index=True, width="stretch")
     st.caption(f"Validación cruzada de 5 pliegues sobre el 70 % de los datos; prueba con el 30 % restante, usado una "
-               f"sola vez. ANOVA sobre el F1 de los pliegues: F = {config['anova']['F']:.1f}, "
+               f"sola vez. Cada modelo se evalúa con el umbral que se le eligió en la validación cruzada. ANOVA sobre el F2 de los pliegues: F = {config['anova']['F']:.1f}, "
                f"p = {config['anova']['p']:.1e}. ⭐ = modelo en uso, elegido con la prueba de Tukey entre los que no "
                f"sobreajustan.")
 
@@ -383,7 +393,7 @@ with tab3:
         st.markdown(f"**Matriz de confusión del modelo en uso (prueba, {recursos['n_prueba']:,} reservas)**"
                     .replace(",", "."))
         cm = recursos["matriz_confusion"]
-        fig = px.imshow(cm, text_auto=True, color_continuous_scale="Blues",
+        fig = px.imshow(cm, text_auto="d", color_continuous_scale="Blues",
                         x=["Predice: llega", "Predice: cancela"], y=["Real: llegó", "Real: canceló"])
         fig.update_layout(coloraxis_showscale=False, height=330, margin=dict(t=10))
         st.plotly_chart(fig, width="stretch")
@@ -399,7 +409,7 @@ with tab3:
                    "clases balanceadas y sus probabilidades salen más altas que la tasa real.")
 
     imp = config["importancia"].head(12).sort_values()
-    fig = px.bar(imp, orientation="h", labels={"value": "Caída del F1 al desordenar la variable", "index": ""},
+    fig = px.bar(imp, orientation="h", labels={"value": "Caída del AUC-PR al desordenar la variable", "index": ""},
                  title="Variables que más usa el modelo (importancia por permutación, entrenamiento)")
     fig.update_layout(showlegend=False, height=420)
     st.plotly_chart(fig, width="stretch")
@@ -415,8 +425,14 @@ with tab4:
         "entre 1 y 30 noches, tarifa de 0 a 1.000 €...), agrupa las agencias poco frecuentes en «Otra agencia», "
         "imputa los niños faltantes con la mediana del entrenamiento, estandariza las numéricas, codifica las "
         "categóricas y calcula la probabilidad. Todos esos pasos van guardados dentro del modelo.\n"
-        "- **Cómo se eligió el modelo:** se compararon 5 modelos clásicos y 3 ensambles con validación cruzada, se "
-        "descartaron los que sobreajustaban y se eligió el mejor con ANOVA y Tukey.\n"
+        "- **Cómo se eligió el modelo:** se compararon 5 modelos clásicos y 3 ensambles con validación cruzada y la "
+        "métrica F2, que pesa más no dejar escapar una cancelación que dar una falsa alarma. A cada modelo se le eligió "
+        "el umbral de decisión con predicciones fuera de pliegue, y entre los empatados según ANOVA y Tukey se tomó el "
+        "más sencillo.\n"
+        "- **Qué significa el umbral bajo:** el modelo marca como posible cancelación a cerca de dos de cada tres "
+        "reservas para detectar el 91 % de las cancelaciones. Por eso la acción depende de la banda: en la banda Medio "
+        "solo se cancela cerca del 18 % y basta un recordatorio automático, mientras que la llamada personal y la "
+        "sobreventa quedan para la banda Muy alto, donde se cancela cerca del 69 %.\n"
         "- **Límites:** los datos son de dos hoteles de Portugal entre 2015 y 2017. Para usarlo en otro hotel hay que "
         "reentrenarlo con su propio histórico. Las recomendaciones se basan en asociaciones del histórico, no en "
         "experimentos.")

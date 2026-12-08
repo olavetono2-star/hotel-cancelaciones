@@ -238,16 +238,35 @@ def preparar_reservas(datos, config):
     return d
 
 
-def banda(probabilidad):
+def cortes_de(config):
+    """Cortes de las bandas de riesgo.
+
+    La banda Bajo es todo lo que queda por debajo del umbral de decisión (el modelo dice que la reserva llega).
+    Lo que queda por encima del umbral se parte en tres tramos del mismo ancho: Medio, Alto y Muy alto.
+    Si el modelo no trae umbral, se usan los cortes fijos de CORTES.
+    """
+    if config is None or "umbral" not in config:
+        return list(CORTES)
+    u = float(config["umbral"])
+    paso = (1 - u) / 3
+    return [round(u, 2), round(u + paso, 2), round(u + 2 * paso, 2)]
+
+
+def umbral_de(config):
+    """Umbral de decisión elegido con validación cruzada en la parte 4 (0,5 si no se guardó)."""
+    return float(config.get("umbral", 0.5)) if config is not None else 0.5
+
+
+def banda(probabilidad, cortes=None):
     """Banda de riesgo para una probabilidad entre 0 y 1."""
-    for corte, nombre in zip(CORTES, BANDAS):
+    for corte, nombre in zip(cortes or CORTES, BANDAS):
         if probabilidad < corte:
             return nombre
     return BANDAS[-1]
 
 
 def predecir(modelo, preparadas, config):
-    """Probabilidad de cancelar, predicción con umbral 0,5, banda e ingreso en riesgo."""
+    """Probabilidad de cancelar, predicción con el umbral del modelo, banda e ingreso en riesgo."""
     salida = preparadas.copy()
     salida["probabilidad"] = np.nan
     validas = salida["valida"]
@@ -255,8 +274,9 @@ def predecir(modelo, preparadas, config):
         X = salida.loc[validas, config["num_cols"] + config["cat_cols"]]
         salida.loc[validas, "probabilidad"] = modelo.predict_proba(X)[:, 1]
     salida["prediccion"] = np.where(salida["probabilidad"].isna(), "Revisar datos",
-                                    np.where(salida["probabilidad"] >= 0.5, "Cancela", "Llega"))
-    salida["banda"] = [banda(p) if pd.notna(p) else "Revisar datos" for p in salida["probabilidad"]]
+                                    np.where(salida["probabilidad"] >= umbral_de(config), "Cancela", "Llega"))
+    cortes = cortes_de(config)
+    salida["banda"] = [banda(p, cortes) if pd.notna(p) else "Revisar datos" for p in salida["probabilidad"]]
     noches = salida["stays_in_weekend_nights"] + salida["stays_in_week_nights"]
     salida["ingreso_reserva"] = (salida["adr"] * noches).round(2)
     salida["ingreso_en_riesgo"] = (salida["probabilidad"] * salida["ingreso_reserva"]).round(2)
@@ -352,14 +372,14 @@ def accion_principal(fila, evidencia):
     return acciones[0][0] if acciones else ""
 
 
-def calcular_evidencia(train_x, train_y, prob_test, y_test):
+def calcular_evidencia(train_x, train_y, prob_test, y_test, cortes=None):
     """Tasas de cancelación del entrenamiento que respaldan las recomendaciones,
     y tasa real de cancelación por banda en la prueba (para interpretar las bandas)."""
     t = train_x.assign(y=train_y.values)
     tasa = lambda m: float(t.loc[m, "y"].mean())
     agencias = t.groupby("agent")["y"].agg(["mean", "count"])
     base = float(t["y"].mean())
-    bandas_prueba = pd.Series([banda(p) for p in prob_test])
+    bandas_prueba = pd.Series([banda(p, cortes) for p in prob_test])
     tasas_banda = pd.Series(np.asarray(y_test)).groupby(bandas_prueba.values).mean()
     tamano_banda = bandas_prueba.value_counts(normalize=True)
     return {

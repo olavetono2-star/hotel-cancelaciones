@@ -8,7 +8,7 @@ Trabajo final de analítica predictiva con la metodología CRISP-DM sobre el dat
 
 | Archivo | Qué es |
 |---|---|
-| `Modelo_cancelaciones_hotel.ipynb` | Parte 4: preparación, 5 modelos clásicos y 3 ensambles con validación cruzada, ANOVA y Tukey, evaluación en prueba y serialización ([abrir en Colab](https://colab.research.google.com/github/olavetono2-star/hotel-cancelaciones/blob/main/Modelo_cancelaciones_hotel.ipynb)) |
+| `Modelo_cancelaciones_hotel.ipynb` | Parte 4: preparación, 5 modelos clásicos y 3 ensambles con validación cruzada y métrica F2, ajuste del umbral, ANOVA y Tukey, evaluación en prueba y serialización ([abrir en Colab](https://colab.research.google.com/github/olavetono2-star/hotel-cancelaciones/blob/main/Modelo_cancelaciones_hotel.ipynb)) |
 | `Despliegue_cancelaciones_hotel.ipynb` | Parte 5: reservas nuevas, su preparación, la predicción y su interpretación, y los recursos de la aplicación ([abrir en Colab](https://colab.research.google.com/github/olavetono2-star/hotel-cancelaciones/blob/main/Despliegue_cancelaciones_hotel.ipynb)) |
 | `app.py` | Aplicación de Streamlit: una reserva (con generador de reservas al azar), varias reservas por archivo, desempeño de los modelos y cómo funciona |
 | `logica.py` | Preparación de reservas nuevas, bandas de riesgo, recomendaciones, nombres legibles de los códigos y generador de reservas al azar (la usan la aplicación y el notebook de despliegue) |
@@ -21,18 +21,20 @@ Trabajo final de analítica predictiva con la metodología CRISP-DM sobre el dat
 
 ## Resultados
 
-| Modelo | F1 validación | Diagnóstico | F1 prueba | AUC-ROC prueba |
-|---|---|---|---|---|
-| **Red neuronal (elegido)** | 0,609 | Sin sobreajuste | 0,608 | 0,816 |
-| Votación | 0,613 | Sin sobreajuste | 0,615 | 0,817 |
-| Random Forest | 0,618 | Sobreajuste | 0,621 | 0,826 |
-| Gradient Boosting | 0,618 | Sobreajuste leve | 0,621 | 0,827 |
-| Árbol de decisión | 0,590 | Sin sobreajuste | 0,579 | 0,794 |
-| Regresión logística | 0,574 | Sin sobreajuste | 0,572 | 0,777 |
-| KNN | 0,570 | Sobreajuste leve | 0,573 | 0,783 |
-| Naive Bayes | 0,515 | Sin sobreajuste | 0,512 | 0,711 |
+La métrica principal es el **F2**, que pesa más la sensibilidad que la precisión: para el hotel es peor no detectar una cancelación (la habitación queda vacía) que dar una falsa alarma (una llamada o un recordatorio de más). A cada modelo se le eligió el umbral de decisión con predicciones fuera de pliegue en el entrenamiento, sin tocar la prueba.
 
-La votación tiene el mayor F1 en validación entre los modelos sin sobreajuste, pero Tukey no encuentra diferencia significativa con la red neuronal (p = 0,93). Por la regla de elegir el más sencillo entre los empatados, se despliega la red neuronal.
+| Modelo | F2 validación | Umbral | F2 prueba | Sensibilidad | Precisión | AUC-ROC |
+|---|---|---|---|---|---|---|
+| Gradient Boosting | 0,720 | 0,23 | 0,718 | 0,895 | 0,400 | 0,819 |
+| Random Forest | 0,716 | 0,33 | 0,717 | 0,876 | 0,416 | 0,806 |
+| Votación | 0,716 | 0,30 | 0,715 | 0,887 | 0,402 | 0,813 |
+| **Red neuronal (elegido)** | 0,713 | 0,23 | 0,712 | 0,909 | 0,381 | 0,814 |
+| Árbol de decisión | 0,702 | 0,24 | 0,698 | 0,891 | 0,374 | 0,778 |
+| KNN | 0,695 | 0,32 | 0,697 | 0,895 | 0,370 | 0,788 |
+| Regresión logística | 0,686 | 0,30 | 0,683 | 0,866 | 0,370 | 0,777 |
+| Naive Bayes | 0,646 | 0,54 | 0,638 | 0,762 | 0,387 | 0,711 |
+
+Ningún modelo sobreajusta. Tukey no encuentra diferencia significativa entre los cuatro primeros, así que, por la regla de elegir el más sencillo entre los empatados, se despliega la red neuronal con umbral 0,23. En prueba detecta 6.506 de las 7.155 cancelaciones (91 %) y deja escapar 649; con el umbral de 0,5 dejaba escapar 1.869. A cambio marca como posible cancelación el 66 % de las reservas, y por eso la aplicación agrupa las reservas en bandas de riesgo con acciones de distinto costo.
 
 ## Nombres de los códigos
 
