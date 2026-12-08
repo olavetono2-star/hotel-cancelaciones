@@ -7,8 +7,10 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from logica import (BANDAS, COLORES, CORTES, MESES, accion_principal, predecir, preparar_reservas,
-                    recomendar)
+from logica import (BANDAS, COLORES, CORTES, DETALLE_HABITACION, MESES, NOMBRES_CLIENTE, NOMBRES_HABITACION,
+                    SOLICITUDES,
+                    accion_principal, nombre_agencia, nombre_agencia_corto, predecir, preparar_reservas,
+                    recomendar, reserva_aleatoria)
 
 st.set_page_config(page_title="Riesgo de cancelación de reservas", page_icon="🏨", layout="wide")
 
@@ -22,8 +24,7 @@ ETIQUETAS = {
                        "Complementary": "Cortesía", "Aviation": "Aerolínea"},
     "deposit_type": {"No Deposit": "Sin depósito", "Non Refund": "No reembolsable",
                      "Refundable": "Reembolsable"},
-    "customer_type": {"Transient": "Individual (Transient)", "Transient-Party": "Individual ligado a otra reserva",
-                      "Contract": "Con contrato", "Group": "Grupo"},
+    "customer_type": NOMBRES_CLIENTE,
 }
 
 
@@ -44,7 +45,10 @@ def etiqueta(columna, valor):
     if columna == "arrival_date_month":
         return MESES.get(valor, valor)
     if columna == "agent":
-        return valor if valor in ("Sin agencia", "Otra agencia") else f"Agencia {valor}"
+        nombre = nombre_agencia(valor)
+        return nombre if valor in ("Sin agencia", "Otra agencia") else f"{nombre} (cód. {valor})"
+    if columna == "reserved_room_type":
+        return f"{NOMBRES_HABITACION.get(valor, valor)} ({valor})"
     return ETIQUETAS.get(columna, {}).get(valor, valor)
 
 
@@ -109,47 +113,84 @@ tab1, tab2, tab3, tab4 = st.tabs(["🔎 Una reserva", "📂 Varias reservas (arc
 
 # ---------------------------------------------------------------------------
 with tab1:
-    st.subheader("Datos de la reserva")
     cats = config["categorias"]
+    POR_DEFECTO = {
+        "f_mes": "August", "f_lead": 60, "f_finde": 1, "f_semana": 2, "f_hab": "A", "f_adr": 110.0,
+        "f_adultos": 2, "f_ninos": 0, "f_comidas": "BB", "f_solicitudes": [], "f_repite": False,
+        "f_canc": 0, "f_no_canc": 0, "f_segmento": "Online TA", "f_agencia": "9", "f_deposito": "No Deposit",
+        "f_cliente": "Transient"}
+    for clave, valor in POR_DEFECTO.items():
+        st.session_state.setdefault(clave, valor)
+
+    def llenar_al_azar():
+        perfil, d, solicitudes = reserva_aleatoria()
+        valores = {
+            "f_mes": d["arrival_date_month"], "f_lead": d["lead_time"], "f_finde": d["stays_in_weekend_nights"],
+            "f_semana": d["stays_in_week_nights"], "f_hab": d["reserved_room_type"], "f_adr": float(d["adr"]),
+            "f_adultos": d["adults"], "f_ninos": d["children"], "f_comidas": d["meal"],
+            "f_solicitudes": solicitudes, "f_repite": bool(d["is_repeated_guest"]),
+            "f_canc": d["previous_cancellations"], "f_no_canc": d["previous_bookings_not_canceled"],
+            "f_segmento": d["market_segment"], "f_agencia": d["agent"], "f_deposito": d["deposit_type"],
+            "f_cliente": d["customer_type"]}
+        st.session_state.update(valores)
+        st.session_state["reserva_actual"] = pd.DataFrame([d])
+        st.session_state["perfil_generado"] = perfil
+
+    t1, t2 = st.columns([3, 1.2])
+    t1.subheader("Datos de la reserva")
+    t2.button("🎲 Generar reserva al azar", on_click=llenar_al_azar, width="stretch",
+              help="Llena el formulario con una reserva inventada de uno de ocho perfiles de cliente (pareja por "
+                   "agencia en línea, familia, grupo, negocios, operador, huésped que repite, cliente que ya "
+                   "canceló o no reembolsable) y calcula su riesgo.")
+    if st.session_state.get("perfil_generado"):
+        st.caption(f"🎲 Reserva generada al azar · perfil: **{st.session_state['perfil_generado']}**. "
+                   "Puedes cambiar cualquier dato y volver a calcular.")
+
     with st.form("form_reserva"):
         a, b, c = st.columns(3)
         with a:
             st.markdown("**Estadía**")
-            meses = list(MESES)
-            mes = st.selectbox("Mes de llegada", meses, index=meses.index("August"), format_func=MESES.get)
-            lead_time = st.number_input("Anticipación (días entre la reserva y la llegada)", 0, 730, 60)
-            fin_semana = st.number_input("Noches de fin de semana", 0, 16, 1)
-            entre_semana = st.number_input("Noches entre semana", 0, 30, 2)
-            habitacion = st.selectbox("Tipo de habitación reservada", cats["reserved_room_type"],
-                                      index=cats["reserved_room_type"].index("A"))
-            adr = st.number_input("Tarifa promedio por noche (€)", 0.0, 1000.0, 110.0, step=5.0)
+            mes = st.selectbox("Mes de llegada", list(MESES), format_func=MESES.get, key="f_mes")
+            lead_time = st.number_input("Anticipación (días entre la reserva y la llegada)", 0, 730, key="f_lead")
+            fin_semana = st.number_input("Noches de fin de semana", 0, 16, key="f_finde")
+            entre_semana = st.number_input("Noches entre semana", 0, 30, key="f_semana")
+            habitacion = st.selectbox(
+                "Tipo de habitación reservada", cats["reserved_room_type"], key="f_hab",
+                format_func=lambda v: etiqueta("reserved_room_type", v),
+                help="El dataset original trae los tipos de habitación anonimizados (letras A a L). El nombre se "
+                     "asignó según la tarifa mediana y la ocupación de cada letra en el histórico. La equivalencia "
+                     "completa está en la pestaña «Cómo funciona».")
+            adr = st.number_input("Tarifa promedio por noche (€)", 0.0, 1000.0, step=5.0, key="f_adr")
         with b:
             st.markdown("**Huéspedes**")
-            adultos = st.number_input("Adultos", 1, 4, 2)
-            ninos = st.number_input("Niños", 0, 3, 0)
-            comidas = st.selectbox("Plan de comidas", cats["meal"], index=cats["meal"].index("BB"),
+            adultos = st.number_input("Adultos", 1, 4, key="f_adultos")
+            ninos = st.number_input("Niños", 0, 3, key="f_ninos")
+            comidas = st.selectbox("Plan de comidas", cats["meal"], key="f_comidas",
                                    format_func=lambda v: etiqueta("meal", v))
-            solicitudes = st.number_input("Solicitudes especiales (cama, piso, celebración...)", 0, 5, 0)
-            repite = st.checkbox("Ya se ha hospedado antes en el hotel")
-            canc_previas = st.number_input("Reservas que canceló antes", 0, 20, 0)
-            no_canc_previas = st.number_input("Reservas anteriores que sí llegaron", 0, 100, 0)
+            solicitudes_lista = st.multiselect(
+                "Solicitudes especiales del huésped", SOLICITUDES, key="f_solicitudes", max_selections=5,
+                placeholder="Ninguna",
+                help="Marca lo que pidió el huésped al reservar. El modelo usa cuántas solicitudes hay (de 0 a 5), "
+                     "no cuáles: en el histórico, quien pide algo para su estadía cancela menos.")
+            repite = st.checkbox("Ya se ha hospedado antes en el hotel", key="f_repite")
+            canc_previas = st.number_input("Reservas que canceló antes", 0, 20, key="f_canc")
+            no_canc_previas = st.number_input("Reservas anteriores que sí llegaron", 0, 100, key="f_no_canc")
         with c:
             st.markdown("**Canal y condiciones**")
-            segmento = st.selectbox("Segmento de mercado", cats["market_segment"],
-                                    index=cats["market_segment"].index("Online TA"),
+            segmento = st.selectbox("Segmento de mercado", cats["market_segment"], key="f_segmento",
                                     format_func=lambda v: etiqueta("market_segment", v))
-            agencia = st.selectbox("Agencia", cats["agent"],
-                                   index=cats["agent"].index("9") if "9" in cats["agent"] else 0,
-                                   format_func=lambda v: etiqueta("agent", v),
-                                   help="Las 10 agencias con más reservas. Cualquier otra va como «Otra agencia».")
-            deposito = st.selectbox("Tipo de depósito", cats["deposit_type"],
-                                    index=cats["deposit_type"].index("No Deposit"),
+            agencia = st.selectbox(
+                "Agencia", cats["agent"], key="f_agencia", format_func=lambda v: etiqueta("agent", v),
+                help="Las 10 agencias con más reservas del histórico; cualquier otra va como «Otra agencia». En el "
+                     "dataset original las agencias son números anónimos, así que los nombres son ficticios y el "
+                     "código va entre paréntesis.")
+            deposito = st.selectbox("Tipo de depósito", cats["deposit_type"], key="f_deposito",
                                     format_func=lambda v: etiqueta("deposit_type", v))
-            cliente = st.selectbox("Tipo de cliente", cats["customer_type"],
-                                   index=cats["customer_type"].index("Transient"),
+            cliente = st.selectbox("Tipo de cliente", cats["customer_type"], key="f_cliente",
                                    format_func=lambda v: etiqueta("customer_type", v))
         enviado = st.form_submit_button("Calcular riesgo", type="primary", width="stretch")
 
+    solicitudes = len(solicitudes_lista)
     reserva = pd.DataFrame([{
         "lead_time": lead_time, "stays_in_weekend_nights": fin_semana, "stays_in_week_nights": entre_semana,
         "adults": adultos, "children": ninos, "is_repeated_guest": int(repite),
@@ -160,6 +201,7 @@ with tab1:
 
     if enviado:
         st.session_state["reserva_actual"] = reserva
+        st.session_state["perfil_generado"] = None
     if "reserva_actual" not in st.session_state:
         st.info("Completa los datos y pulsa **Calcular riesgo**.")
     else:
@@ -278,15 +320,23 @@ with tab2:
         fig2.update_layout(height=340, yaxis={"categoryorder": "total ascending"})
         g2.plotly_chart(fig2, width="stretch")
 
+        res["agencia_nombre"] = res["agent"].map(nombre_agencia_corto)
+        res["habitacion_nombre"] = res["reserved_room_type"].map(lambda v: NOMBRES_HABITACION.get(v, v))
+        validas = res[res["valida"]].copy()
+        validas["mes_es"] = validas["arrival_date_month"].map(lambda v: MESES.get(v, v))
+        validas["segmento_es"] = validas["market_segment"].map(lambda v: etiqueta("market_segment", v))
+        validas["deposito_es"] = validas["deposit_type"].map(lambda v: etiqueta("deposit_type", v))
         filtro = st.multiselect("Mostrar bandas", BANDAS, default=BANDAS)
         vista = validas[validas["banda"].isin(filtro)].sort_values("ingreso_en_riesgo", ascending=False)
         st.dataframe(
-            vista[["id_reserva", "arrival_date_month", "lead_time", "market_segment", "deposit_type", "adr",
+            vista[["id_reserva", "mes_es", "lead_time", "segmento_es", "agencia_nombre", "habitacion_nombre",
+                   "deposito_es", "adr",
                    "probabilidad", "banda", "prediccion", "ingreso_en_riesgo", "accion_principal"]],
             hide_index=True, width="stretch",
             column_config={
-                "id_reserva": "Reserva", "arrival_date_month": "Mes", "lead_time": "Anticipación (días)",
-                "market_segment": "Segmento", "deposit_type": "Depósito", "adr": st.column_config.NumberColumn(
+                "id_reserva": "Reserva", "mes_es": "Mes", "lead_time": "Anticipación (días)",
+                "segmento_es": "Segmento", "agencia_nombre": "Agencia", "habitacion_nombre": "Habitación",
+                "deposito_es": "Depósito", "adr": st.column_config.NumberColumn(
                     "Tarifa (€/noche)", format="%.0f"),
                 "probabilidad": st.column_config.ProgressColumn("Probabilidad de cancelar", format="%.2f",
                                                                 min_value=0, max_value=1),
@@ -306,7 +356,7 @@ with tab2:
 
         exportar = res.sort_values("ingreso_en_riesgo", ascending=False, na_position="last")
         columnas = [c for c in datos.columns if c in exportar.columns] + [
-            "valida", "motivo", "probabilidad", "banda", "prediccion", "ingreso_reserva", "ingreso_en_riesgo",
+            "agencia_nombre", "habitacion_nombre", "valida", "motivo", "probabilidad", "banda", "prediccion", "ingreso_reserva", "ingreso_en_riesgo",
             "accion_principal", "todas_las_acciones"]
         columnas = list(dict.fromkeys(["id_reserva"] + columnas))
         e1, e2 = st.columns(2)
@@ -371,4 +421,29 @@ with tab4:
         "reentrenarlo con su propio histórico. Las recomendaciones se basan en asociaciones del histórico, no en "
         "experimentos.")
     st.markdown("**Columnas del archivo de reservas**")
-    st.dataframe(recursos["diccionario"], hide_index=True, width="stretch")
+    diccionario = recursos["diccionario"].copy()
+    nuevas_desc = {
+        "reserved_room_type": "Código del tipo de habitación (A, B, C, D, E, F, G, H o L). Ver la equivalencia abajo",
+        "agent": "Código de la agencia; vacío si no hubo agencia. Ver la equivalencia abajo",
+        "customer_type": "Transient (individual), Transient-Party (individual ligada a otra reserva), Contract "
+                         "(con contrato) o Group (grupo)",
+        "total_of_special_requests": "Cuántas cosas pidió el huésped al reservar (0 a 5): tipo de cama, piso, "
+                                     "cuna, celebración, llegada temprana, salida tarde, traslado...",
+    }
+    for col, desc in nuevas_desc.items():
+        diccionario.loc[diccionario["columna"] == col, "descripción"] = desc
+    st.dataframe(diccionario, hide_index=True, width="stretch")
+
+    st.markdown("**Equivalencia de los códigos**")
+    st.caption("En el dataset original los tipos de habitación y las agencias vienen anonimizados. Los nombres de "
+               "habitación se asignaron según la tarifa mediana y la ocupación de cada código en el histórico; "
+               "los nombres de agencia son ficticios. En el archivo se sigue usando el código.")
+    q1, q2 = st.columns([1.5, 1])
+    q1.dataframe(pd.DataFrame({"Código": list(NOMBRES_HABITACION), "Tipo de habitación": list(NOMBRES_HABITACION.values()),
+                               "Qué muestra el histórico": [DETALLE_HABITACION[k] for k in NOMBRES_HABITACION]}),
+                 hide_index=True, width="stretch")
+    agencias = [a for a in config["categorias"]["agent"] if a not in ("Otra agencia", "Sin agencia")]
+    q2.dataframe(pd.DataFrame({"Código": agencias, "Agencia (nombre ficticio)": [nombre_agencia(a) for a in agencias]}),
+                 hide_index=True, width="stretch")
+    st.dataframe(pd.DataFrame({"Código": list(NOMBRES_CLIENTE), "Tipo de cliente": list(NOMBRES_CLIENTE.values())}),
+                 hide_index=True, width="stretch")

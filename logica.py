@@ -20,6 +20,134 @@ CORTES = [0.30, 0.50, 0.75]
 BANDAS = ["Bajo", "Medio", "Alto", "Muy alto"]
 COLORES = {"Bajo": "#2e8b57", "Medio": "#d4a017", "Alto": "#e06c00", "Muy alto": "#c0392b"}
 
+# Nombres legibles para el formulario y los resultados. En el dataset original los tipos de habitación
+# y las agencias vienen anonimizados (letras y números): los nombres de habitación se asignaron según la
+# tarifa mediana y la ocupación de cada código en el histórico, y los de agencia son ficticios.
+NOMBRES_HABITACION = {
+    "A": "Estándar doble", "B": "Económica con cama auxiliar", "C": "Familiar", "D": "Superior con dos camas",
+    "E": "Deluxe doble", "F": "Junior suite familiar", "G": "Suite familiar", "H": "Suite grande",
+    "L": "Especial",
+}
+DETALLE_HABITACION = {
+    "A": "La más común. Mediana de 89 €/noche, casi siempre 2 personas",
+    "B": "Mediana de 89 €/noche; el 30 % lleva niños",
+    "C": "Mediana de 164 €/noche, 3 a 4 personas; el 73 % lleva niños",
+    "D": "Mediana de 122 €/noche; la que más reservas de 3 adultos tiene",
+    "E": "Mediana de 115 €/noche, 2 personas",
+    "F": "Mediana de 177 €/noche, 3 personas; la mitad lleva niños",
+    "G": "Mediana de 180 €/noche, 3 a 4 personas; el 71 % lleva niños",
+    "H": "Mediana de 185 €/noche, hasta 4 adultos",
+    "L": "Casi sin reservas en el histórico",
+}
+NOMBRES_AGENCIA = {
+    "9": "Clicviaje · agencia en línea",
+    "240": "Costa Online · agencia en línea",
+    "241": "Playa Fácil · agencia en línea",
+    "7": "ReservaYa · agencia en línea",
+    "8": "Viajes Mirador · agencia en línea",
+    "6": "Atlántico Tours · operador turístico",
+    "28": "Lusitania Viajes · operador turístico",
+    "1": "Grupos Ibéricos · agencia de grupos",
+    "14": "Central de Reservas Lisboa · reserva directa",
+    "250": "Central de Reservas Algarve · reserva directa",
+    "Otra agencia": "Otra agencia (cualquier otra)",
+    "Sin agencia": "Sin agencia (reservó el huésped)",
+}
+NOMBRES_CLIENTE = {
+    "Transient": "Individual: reserva suelta, sin grupo ni contrato",
+    "Transient-Party": "Individual ligada a otra reserva (familia o amigos en varias habitaciones)",
+    "Contract": "Con contrato: cupo o tarifa pactada con una empresa u operador",
+    "Group": "Grupo: parte de un bloque de habitaciones (evento, excursión, congreso)",
+}
+SOLICITUDES = [
+    "Tipo de cama (doble o dos camas)",
+    "Piso alto o bajo",
+    "Habitación tranquila o lejos del ascensor",
+    "Cuna para bebé",
+    "Celebración (cumpleaños, aniversario, luna de miel)",
+    "Llegada temprana (early check-in)",
+    "Salida tarde (late check-out)",
+    "Habitaciones contiguas",
+    "Traslado desde el aeropuerto",
+    "Dieta especial o alergias",
+]
+
+
+def nombre_agencia(codigo):
+    codigo = str(codigo)
+    return NOMBRES_AGENCIA.get(codigo, f"Agencia {codigo}")
+
+
+def nombre_agencia_corto(codigo):
+    """Nombre sin el tipo de agencia, para usar dentro de una frase."""
+    return nombre_agencia(codigo).split(" · ")[0].split(" (")[0]
+
+
+def reserva_aleatoria(rng=None):
+    """Una reserva inventada pero realista, tomada de uno de ocho perfiles de cliente.
+
+    Devuelve el nombre del perfil, las 17 variables del modelo y la lista de solicitudes especiales
+    (el modelo solo usa cuántas son). Sirve para probar el formulario de la aplicación.
+    """
+    rng = rng or np.random.default_rng()
+    meses = list(MESES)
+
+    def entre(a, b):
+        return int(rng.integers(a, b + 1))
+
+    def elegir(opciones):
+        return opciones[int(rng.integers(len(opciones)))]
+
+    base = {"lead_time": 30, "stays_in_weekend_nights": 1, "stays_in_week_nights": 2, "adults": 2, "children": 0,
+            "is_repeated_guest": 0, "previous_cancellations": 0, "previous_bookings_not_canceled": 0, "adr": 100.0,
+            "arrival_date_month": elegir(meses), "meal": "BB", "market_segment": "Online TA",
+            "reserved_room_type": "A", "deposit_type": "No Deposit", "agent": "9", "customer_type": "Transient"}
+    perfiles = {
+        "Pareja por agencia en línea": lambda: dict(
+            lead_time=entre(10, 240), stays_in_weekend_nights=entre(0, 2), stays_in_week_nights=entre(1, 4),
+            agent=elegir(["9", "240", "241", "7", "8"]), reserved_room_type=elegir(["A", "A", "D", "E"]),
+            adr=float(entre(75, 170)), n_solicitudes=entre(0, 2)),
+        "Familia que reserva directo": lambda: dict(
+            lead_time=entre(20, 160), arrival_date_month=elegir(["June", "July", "August"]),
+            stays_in_weekend_nights=2, stays_in_week_nights=entre(3, 5), children=entre(1, 2),
+            meal=elegir(["HB", "BB"]), market_segment="Direct", agent=elegir(["Sin agencia", "250"]),
+            reserved_room_type=elegir(["C", "F", "G"]), adr=float(entre(140, 260)), n_solicitudes=entre(1, 3)),
+        "Grupo de excursión": lambda: dict(
+            lead_time=entre(60, 300), stays_in_weekend_nights=1, stays_in_week_nights=entre(1, 3),
+            market_segment="Groups", agent=elegir(["1", "Sin agencia"]), customer_type=elegir(["Transient-Party", "Group"]),
+            adr=float(entre(55, 95)), n_solicitudes=0),
+        "Viajero de negocios": lambda: dict(
+            lead_time=entre(0, 14), arrival_date_month=elegir(["February", "March", "October", "November"]),
+            stays_in_weekend_nights=0, stays_in_week_nights=entre(1, 3), adults=1, market_segment="Corporate",
+            agent="Sin agencia", is_repeated_guest=entre(0, 1), previous_bookings_not_canceled=entre(0, 4),
+            adr=float(entre(70, 115)), n_solicitudes=entre(0, 1)),
+        "Paquete de operador con contrato": lambda: dict(
+            lead_time=entre(90, 260), stays_in_weekend_nights=2, stays_in_week_nights=entre(4, 6), meal="HB",
+            market_segment="Offline TA/TO", agent=elegir(["6", "28"]), customer_type="Contract",
+            reserved_room_type=elegir(["A", "D"]), adr=float(entre(50, 90)), n_solicitudes=entre(0, 1)),
+        "Huésped que repite": lambda: dict(
+            lead_time=entre(3, 45), stays_in_weekend_nights=entre(0, 2), stays_in_week_nights=entre(1, 3),
+            market_segment="Direct", agent=elegir(["Sin agencia", "14"]), is_repeated_guest=1,
+            previous_bookings_not_canceled=entre(2, 8), adr=float(entre(80, 140)), n_solicitudes=entre(1, 2)),
+        "Cliente que ya canceló antes": lambda: dict(
+            lead_time=entre(120, 320), stays_in_weekend_nights=entre(1, 2), stays_in_week_nights=entre(2, 4),
+            previous_cancellations=entre(1, 2), agent=elegir(["9", "240"]), adr=float(entre(110, 180)),
+            n_solicitudes=0),
+        "Reserva no reembolsable": lambda: dict(
+            lead_time=entre(100, 300), stays_in_weekend_nights=1, stays_in_week_nights=entre(1, 3),
+            market_segment="Offline TA/TO", agent=elegir(["1", "6", "28"]), deposit_type="Non Refund",
+            adr=float(entre(70, 110)), n_solicitudes=0),
+    }
+    pesos = np.array([30, 12, 8, 12, 10, 10, 8, 10], dtype=float)
+    perfil = list(perfiles)[int(rng.choice(len(perfiles), p=pesos / pesos.sum()))]
+    datos = {**base, **perfiles[perfil]()}
+    n = datos.pop("n_solicitudes")
+    solicitudes = [SOLICITUDES[i] for i in sorted(rng.choice(len(SOLICITUDES), size=n, replace=False))]
+    if datos["children"] == 0:
+        solicitudes = [s for s in solicitudes if s != "Cuna para bebé"]
+    datos["total_of_special_requests"] = len(solicitudes)
+    return perfil, datos, solicitudes
+
 
 def _agencia(valor):
     """Convierte el código de agencia del sistema (9, 9.0, '9', vacío o 'NULL') al formato del modelo."""
@@ -192,7 +320,8 @@ def recomendar(fila, evidencia, maximo=4):
                              f"Las reservas de agencias en línea se cancelaron el {_pct(e['segmento']['Online TA'])}; "
                              f"las directas, el {_pct(e['segmento']['Direct'])}."))
         if fila["agent"] in e["agencias_riesgosas"]:
-            acciones.append((f"Revisar las condiciones de cancelación con la agencia {fila['agent']}",
+            acciones.append((f"Revisar las condiciones de cancelación con {nombre_agencia_corto(fila['agent'])} "
+                             f"(agencia {fila['agent']})",
                              f"Sus reservas se cancelaron el {_pct(e['agencias'][fila['agent']])} de las veces, "
                              f"contra {_pct(e['tasa_base'])} del total."))
         if fila["total_of_special_requests"] == 0:

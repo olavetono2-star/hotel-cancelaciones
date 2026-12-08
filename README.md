@@ -10,8 +10,8 @@ Trabajo final de analítica predictiva con la metodología CRISP-DM sobre el dat
 |---|---|
 | `Modelo_cancelaciones_hotel.ipynb` | Parte 4: preparación, 5 modelos clásicos y 3 ensambles con validación cruzada, ANOVA y Tukey, evaluación en prueba y serialización ([abrir en Colab](https://colab.research.google.com/github/olavetono2-star/hotel-cancelaciones/blob/main/Modelo_cancelaciones_hotel.ipynb)) |
 | `Despliegue_cancelaciones_hotel.ipynb` | Parte 5: reservas nuevas, su preparación, la predicción y su interpretación, y los recursos de la aplicación ([abrir en Colab](https://colab.research.google.com/github/olavetono2-star/hotel-cancelaciones/blob/main/Despliegue_cancelaciones_hotel.ipynb)) |
-| `app.py` | Aplicación de Streamlit: una reserva, varias reservas por archivo, desempeño de los modelos y cómo funciona |
-| `logica.py` | Preparación de reservas nuevas, bandas de riesgo y recomendaciones (la usan la aplicación y el notebook de despliegue) |
+| `app.py` | Aplicación de Streamlit: una reserva (con generador de reservas al azar), varias reservas por archivo, desempeño de los modelos y cómo funciona |
+| `logica.py` | Preparación de reservas nuevas, bandas de riesgo, recomendaciones, nombres legibles de los códigos y generador de reservas al azar (la usan la aplicación y el notebook de despliegue) |
 | `modelo_cancelaciones.joblib` | Pipeline completo del modelo elegido (red neuronal): imputación, escalado, SMOTENC, One Hot y modelo |
 | `configuracion.joblib` | Variables, agencias conservadas, categorías y resultados de los ocho modelos |
 | `recursos_app.joblib` | Respaldo de las recomendaciones, tabla de bandas, matriz de confusión, plantilla y ejemplo |
@@ -33,6 +33,10 @@ Trabajo final de analítica predictiva con la metodología CRISP-DM sobre el dat
 | Naive Bayes | 0,515 | Sin sobreajuste | 0,512 | 0,711 |
 
 La votación tiene el mayor F1 en validación entre los modelos sin sobreajuste, pero Tukey no encuentra diferencia significativa con la red neuronal (p = 0,93). Por la regla de elegir el más sencillo entre los empatados, se despliega la red neuronal.
+
+## Nombres de los códigos
+
+En el dataset original los tipos de habitación (A a L) y las agencias (números) vienen anonimizados. La aplicación muestra nombres legibles: los de habitación se asignaron según la tarifa mediana y la ocupación de cada código en el histórico (por ejemplo, A es la estándar doble y G la suite familiar), y los de agencia son ficticios. Los archivos siguen usando los códigos originales. La equivalencia completa está en la pestaña «Cómo funciona».
 
 ## Correr en el computador
 
