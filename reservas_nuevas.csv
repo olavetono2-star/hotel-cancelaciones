@@ -1,0 +1,41 @@
+id_reserva,perfil,hotel,lead_time,arrival_date_year,arrival_date_month,arrival_date_week_number,arrival_date_day_of_month,stays_in_weekend_nights,stays_in_week_nights,adults,children,babies,meal,country,market_segment,distribution_channel,is_repeated_guest,previous_cancellations,previous_bookings_not_canceled,reserved_room_type,deposit_type,agent,company,days_in_waiting_list,customer_type,adr,total_of_special_requests
+N001,Agencia en línea,City Hotel,145,2027,January,1,5,1,2,2,0,0,BB,ESP,Online TA,TA/TO,0,0,0,A,No Deposit,9.0,,0,Transient,120.39,1
+N002,Agencia en línea,City Hotel,160,2027,August,32,9,0,3,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,D,No Deposit,240.0,,0,Transient,88.09,2
+N003,Agencia en línea,City Hotel,127,2027,May,20,21,2,3,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,D,No Deposit,9.0,,0,Transient,147.07,2
+N004,Agencia en línea,City Hotel,164,2027,July,27,6,0,3,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,D,No Deposit,14.0,,0,Transient,161.82,1
+N005,Agencia en línea,City Hotel,192,2027,February,5,3,2,2,2,0,0,BB,DEU,Online TA,TA/TO,0,0,0,D,No Deposit,14.0,,0,Transient,92.15,1
+N006,Agencia en línea,City Hotel,148,2027,October,43,26,0,1,2,0,0,BB,ESP,Online TA,TA/TO,0,0,0,D,No Deposit,14.0,,0,Transient,96.6,0
+N007,Agencia en línea,City Hotel,78,2027,February,6,9,2,4,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,A,No Deposit,9.0,,0,Transient,137.7,1
+N008,Agencia en línea,City Hotel,142,2027,February,5,5,1,1,2,0,0,BB,ESP,Online TA,TA/TO,0,0,0,A,No Deposit,240.0,,0,Transient,99.82,1
+N009,Agencia en línea,City Hotel,64,2027,May,18,6,2,1,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,D,No Deposit,14.0,,0,Transient,111.83,2
+N010,Agencia en línea,City Hotel,157,2027,January,4,25,2,2,2,0,0,BB,ESP,Online TA,TA/TO,0,0,0,D,No Deposit,240.0,,0,Transient,105.67,0
+N011,Familia directa,Resort Hotel,111,2027,July,30,27,2,5,2,1,0,BB,PRT,Direct,Direct,0,0,0,G,No Deposit,,,0,Transient,159.69,3
+N012,Familia directa,Resort Hotel,117,2027,July,27,8,2,5,2,2,0,BB,PRT,Direct,Direct,0,0,0,E,No Deposit,,,0,Transient,242.61,1
+N013,Familia directa,Resort Hotel,37,2027,August,34,28,2,4,2,2,0,BB,PRT,Direct,Direct,0,0,0,G,No Deposit,,,0,Transient,229.89,2
+N014,Familia directa,Resort Hotel,58,2027,July,27,7,2,3,2,1,0,HB,PRT,Direct,Direct,0,0,0,F,No Deposit,,,0,Transient,199.37,3
+N015,Familia directa,Resort Hotel,59,2027,June,26,28,2,4,2,2,0,BB,PRT,Direct,Direct,0,0,0,G,No Deposit,,,0,Transient,171.09,2
+N016,Grupo,City Hotel,134,2027,October,39,2,1,2,2,0,0,BB,PRT,Groups,TA/TO,0,0,0,A,No Deposit,,,0,Transient-Party,60.44,0
+N017,Grupo,City Hotel,226,2027,October,41,17,1,2,2,0,0,BB,PRT,Groups,TA/TO,0,0,0,A,No Deposit,,,0,Transient-Party,70.09,0
+N018,Grupo,City Hotel,287,2027,October,41,12,1,2,2,0,0,BB,PRT,Groups,TA/TO,0,0,0,A,No Deposit,,,0,Transient-Party,78.19,0
+N019,Corporativo,City Hotel,2,2027,November,45,11,0,2,1,0,0,BB,PRT,Corporate,Corporate,1,0,3,A,No Deposit,,183.0,0,Transient,101.89,1
+N020,Corporativo,City Hotel,3,2027,February,7,17,0,2,1,0,0,BB,PRT,Corporate,Corporate,0,0,3,A,No Deposit,,226.0,0,Transient,108.2,0
+N021,Corporativo,City Hotel,8,2027,November,46,20,0,1,1,0,0,BB,PRT,Corporate,Corporate,0,0,0,A,No Deposit,,44.0,0,Transient,78.6,1
+N022,Corporativo,City Hotel,5,2027,October,40,7,0,2,1,0,0,BB,PRT,Corporate,Corporate,1,0,0,A,No Deposit,,192.0,0,Transient,91.52,0
+N023,Operador con contrato,Resort Hotel,136,2027,September,38,24,2,5,2,0,0,HB,PRT,Offline TA/TO,TA/TO,0,0,0,A,No Deposit,240.0,,0,Contract,51.12,0
+N024,Operador con contrato,Resort Hotel,185,2027,May,19,14,2,5,2,0,0,HB,PRT,Offline TA/TO,TA/TO,0,0,0,A,No Deposit,240.0,,0,Contract,68.08,0
+N025,Operador con contrato,Resort Hotel,114,2027,September,38,23,2,5,2,0,0,HB,PRT,Offline TA/TO,TA/TO,0,0,0,A,No Deposit,240.0,,0,Contract,63.97,1
+N026,Huésped que repite,City Hotel,11,2027,March,11,17,0,2,2,0,0,BB,PRT,Direct,Direct,1,0,7,A,No Deposit,,,0,Transient,91.59,2
+N027,Huésped que repite,City Hotel,43,2027,August,33,17,2,3,2,0,0,BB,PRT,Direct,Direct,1,0,5,A,No Deposit,,,0,Transient,84.22,1
+N028,Huésped que repite,City Hotel,38,2027,January,3,22,0,2,2,0,0,BB,PRT,Direct,Direct,1,0,2,A,No Deposit,,,0,Transient,137.66,1
+N029,Huésped que repite,City Hotel,41,2027,December,49,12,2,2,2,0,0,BB,PRT,Direct,Direct,1,0,8,A,No Deposit,,,0,Transient,136.36,1
+N030,Canceló antes,City Hotel,226,2027,August,32,11,2,3,2,0,0,BB,PRT,Online TA,TA/TO,0,1,0,A,No Deposit,9.0,,0,Transient,114.36,0
+N031,Canceló antes,City Hotel,178,2027,December,51,21,1,2,2,0,0,BB,PRT,Online TA,TA/TO,0,1,0,A,No Deposit,9.0,,0,Transient,152.49,0
+N032,Canceló antes,City Hotel,157,2027,August,32,13,1,3,2,0,0,BB,PRT,Online TA,TA/TO,0,2,0,A,No Deposit,9.0,,0,Transient,171.38,0
+N033,No reembolsable,City Hotel,239,2027,May,21,25,1,2,2,0,0,BB,PRT,Offline TA/TO,TA/TO,0,0,0,A,Non Refund,1.0,,0,Transient,101.61,0
+N034,No reembolsable,City Hotel,165,2027,September,37,17,1,1,2,0,0,BB,PRT,Offline TA/TO,TA/TO,0,0,0,A,Non Refund,1.0,,0,Transient,90.66,0
+N035,No reembolsable,City Hotel,230,2027,June,25,23,1,2,2,0,0,BB,PRT,Offline TA/TO,TA/TO,0,0,0,A,Non Refund,1.0,,0,Transient,74.02,0
+N036,Error: 0 adultos,City Hotel,40,2027,May,19,15,1,2,0,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,No Deposit,9.0,,0,Transient,100.0,0
+N037,Error: 0 noches,City Hotel,30,2027,May,19,15,0,0,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,No Deposit,9.0,,0,Transient,100.0,0
+N038,Error: tarifa 0,City Hotel,30,2027,May,19,15,1,2,2,0,0,BB,PRT,Direct,TA/TO,0,0,0,A,No Deposit,,,0,Transient,0.0,0
+N039,Error: 0 adultos,City Hotel,30,2027,May,19,15,1,2,0,0,0,BB,PRT,Groups,TA/TO,0,0,0,A,No Deposit,,,0,Transient,100.0,0
+N040,Agencia desconocida,City Hotel,75,2027,May,19,15,1,2,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,No Deposit,999.0,,0,Transient,95.0,0
